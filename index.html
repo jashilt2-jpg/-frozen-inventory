@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frozen Inventory</title>
+<style>
+:root{--bg:#f1f5f8;--card:#fff;--ink:#17232e;--mute:#5a6977;--line:#d6dee5;--pri:#1f55d1;--priink:#fff;--low:#b45309;--lowbg:#fdf0dc;--out:#b91c1c;--outbg:#fde8e8;--ok:#2f7d4f;--okbg:#e6f4ec}
+@media (prefers-color-scheme:dark){:root{--bg:#10171d;--card:#18222b;--ink:#e6ecf1;--mute:#96a4b1;--line:#2b3844;--pri:#6b94ff;--priink:#0d1620;--low:#f5b66b;--lowbg:#3a2c16;--out:#ff8a8a;--outbg:#3d1d1d;--ok:#6fd09a;--okbg:#16301f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.hr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input,select{font:inherit;color:inherit}
+.btn{background:var(--pri);color:var(--priink);border:0;border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--out);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.note{background:var(--lowbg);color:var(--low);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.note:empty{display:none}
+.me{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:150px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:500}
+.tabs button[aria-pressed="true"]{background:var(--pri);color:var(--priink);border-color:var(--pri)}
+.tabs .plus{border-style:dashed;color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.stat b{display:block;font-size:23px;font-weight:700}
+.stat span{color:var(--mute);font-size:13px}
+.stat.warn b{color:var(--low)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar input,.bar select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.bar input{flex:1 1 220px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.low{background:var(--lowbg);color:var(--low)}.tag.out{background:var(--outbg);color:var(--out)}
+.qty{display:inline-flex;align-items:center;gap:6px}
+.qty button{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);background:transparent;cursor:pointer;line-height:1}
+.lnk{background:none;border:0;color:var(--pri);cursor:pointer;padding:4px;font-weight:500}
+.lnk.d{color:var(--out)}
+.empty{padding:36px 16px;text-align:center;color:var(--mute)}
+h2.s{font-size:17px;margin:26px 0 8px}
+.log{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 14px}
+.log div{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log div:last-child{border-bottom:0}
+.modal{position:fixed;inset:0;background:rgba(10,16,22,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.panel{background:var(--card);border-radius:10px;padding:20px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.panel h2{margin:0 0 14px;font-size:19px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mute);font-weight:600}
+label input,label select{display:block;width:100%;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-weight:400;color:var(--ink)}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.err{color:var(--out);font-size:13px;margin-top:8px;min-height:1em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Frozen inventory</h1>
+    <div class="hr">
+      <input class="me" id="me" placeholder="Your name" aria-label="Your name">
+      <button class="btn ghost" id="csv">Export CSV</button>
+      <button class="btn ghost" id="bk">Backup</button>
+      <button class="btn ghost" id="rs">Restore</button>
+      <input type="file" id="file" accept=".json" hidden>
+      <button class="btn" id="add">Add item</button>
+    </div>
+  </header>
+  <div class="note" id="note" role="status"></div>
+  <nav class="tabs" id="tabs" aria-label="Warehouses"></nav>
+  <section class="stats" id="stats"></section>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search name, SKU or batch" aria-label="Search items">
+    <select id="st" aria-label="Filter by status">
+      <option value="">All items</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="exp">Expiring within 30 days</option>
+    </select>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Item</th><th>Warehouse</th><th class="num">Temp</th><th class="num">Quantity</th><th>Expiry</th><th>Status</th><th>Last change</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table><div class="empty" id="empty" hidden></div></div>
+  <h2 class="s">Recent activity</h2>
+  <div class="log" id="log"></div>
+</div>
+
+<div class="modal" id="m"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <h2 id="mt">Add item</h2>
+  <div class="grid">
+    <label class="full">Item name<input id="f_name"></label>
+    <label>SKU<input id="f_sku"></label>
+    <label>Batch or lot<input id="f_batch"></label>
+    <label>Warehouse<select id="f_wh"></select></label>
+    <label>Storage temp (°C)<input id="f_temp" type="number" step="1"></label>
+    <label>Quantity<input id="f_qty" type="number" min="0" step="1"></label>
+    <label>Reorder level<input id="f_min" type="number" min="0" step="1"></label>
+    <label class="full">Expiry date<input id="f_exp" type="date"></label>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="save">Save item</button></div>
+</div></div>
+
+<div class="modal" id="wm"><div class="panel">
+  <h2>Add warehouse</h2>
+  <label>Warehouse name<input id="w_name"></label>
+  <div class="err" id="werr"></div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="wsave">Add warehouse</button></div>
+</div></div>
+
+<div class="modal" id="tm"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="trt">
+  <h2 id="trt">Transfer stock</h2><p id="tr_info" class="sub"></p>
+  <div class="grid">
+    <label>To warehouse<select id="tr_to"></select></label>
+    <label>Quantity to move<input id="tr_qty" type="number" min="1" step="1"></label>
+  </div>
+  <div class="err" id="trerr"></div>
+  <div class="acts"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="trsave">Transfer stock</button></div>
+</div></div>
+
+<div class="modal" id="dm"><div class="panel">
+  <h2>Delete item?</h2><p id="dtxt" class="sub"></p>
+  <div class="acts"><button class="btn ghost" data-close>Keep item</button><button class="btn danger" id="dyes">Delete item</button></div>
+</div></div>
+
+<script>
+const KEY="frozen-inventory-v1",ME="frozen-inventory-me";
+const $=id=>document.getElementById(id);
+let S={whs:[],items:[],log:[]},tab="",editId=null,delId=null,trId=null;
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+let me="";try{me=localStorage.getItem(ME)||""}catch(e){}
+$("me").value=me;
+$("me").oninput=()=>{me=$("me").value.trim();try{localStorage.setItem(ME,me)}catch(e){}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const note=t=>{$("note").textContent=t};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){note("Could not save to this browser. Storage may be full or blocked.")}}
+function lg(t){S.log.unshift({by:me||"Someone",at:Date.now(),text:t});S.log=S.log.slice(0,100)}
+function commit(){save();render()}
+const whName=id=>{const w=S.whs.find(x=>x.id===id);return w?w.name:"Unknown warehouse"};
+function ago(t){if(!t)return"";const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);return h<24?h+" h ago":new Date(t).toLocaleDateString()}
+const stock=i=>i.qty<=0?"out":i.qty<=i.min?"low":"ok";
+const sl={ok:"In stock",low:"Low stock",out:"Out of stock"};
+function days(i){if(!i.exp)return null;return Math.ceil((new Date(i.exp+"T00:00:00")-new Date().setHours(0,0,0,0))/864e5)}
+const expiring=i=>{const d=days(i);return d!==null&&d<=30};
+function expText(i){const d=days(i);if(d===null)return'<span class="sub">None</span>';
+  if(d<0)return'<span class="tag out">Expired</span>';
+  if(d<=30)return`<span class="tag low">${d} day${d===1?"":"s"} left</span>`;
+  return esc(new Date(i.exp+"T00:00:00").toLocaleDateString())}
+
+function render(){
+  if(tab&&!S.whs.some(w=>w.id===tab))tab="";
+  $("tabs").innerHTML=`<button aria-pressed="${tab===""}" data-tab="">All warehouses</button>`+S.whs.map(w=>`<button aria-pressed="${tab===w.id}" data-tab="${esc(w.id)}">${esc(w.name)}</button>`).join("")+`<button class="plus" id="addwh">Add warehouse</button>`;
+  const scope=S.items.filter(i=>!tab||i.wh===tab);
+  const units=scope.reduce((a,i)=>a+i.qty,0),low=scope.filter(i=>stock(i)!=="ok").length,ex=scope.filter(expiring).length;
+  $("stats").innerHTML=`<div class="stat"><b>${scope.length}</b><span>Items</span></div><div class="stat"><b>${units}</b><span>Units on hand</span></div><div class="stat${low?" warn":""}"><b>${low}</b><span>Need reordering</span></div><div class="stat${ex?" warn":""}"><b>${ex}</b><span>Expiring within 30 days</span></div>`;
+  const q=$("q").value.trim().toLowerCase(),s=$("st").value;
+  const list=scope.filter(i=>(!q||[i.name,i.sku,i.batch].join(" ").toLowerCase().includes(q))&&(!s||(s==="exp"?expiring(i):stock(i)===s))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  $("rows").innerHTML=list.map(i=>{const st=stock(i);return`<tr><td><b>${esc(i.name)}</b><div class="sub">${esc(i.sku)}${i.batch?" · batch "+esc(i.batch):""}</div></td><td>${esc(whName(i.wh))}</td><td class="num">${esc(i.temp)} °C</td><td class="num"><span class="qty"><button data-a="dec" data-id="${esc(i.id)}" aria-label="Decrease quantity">−</button>${i.qty}<button data-a="inc" data-id="${esc(i.id)}" aria-label="Increase quantity">+</button></span></td><td>${expText(i)}</td><td><span class="tag ${st}">${sl[st]}</span></td><td class="sub">${esc(i.by||"")}<br>${esc(ago(i.at))}</td><td class="num"><button class="lnk" data-a="tr" data-id="${esc(i.id)}">Transfer</button><button class="lnk" data-a="edit" data-id="${esc(i.id)}">Edit</button><button class="lnk d" data-a="del" data-id="${esc(i.id)}">Delete</button></td></tr>`}).join("");
+  const e=$("empty");e.hidden=list.length>0;
+  e.textContent=!S.whs.length?"Add your first warehouse to start recording frozen stock.":S.items.length?"No items match these filters. Clear the search or choose another filter.":"No items yet. Select Add item to record your first one.";
+  $("log").innerHTML=S.log.length?S.log.slice(0,20).map(l=>`<div><b>${esc(l.by)}</b> ${esc(l.text)} <span class="sub">${esc(ago(l.at))}</span></div>`).join(""):'<div class="sub">No changes recorded yet.</div>';
+}
+
+function openItem(id){
+  if(!S.whs.length){openWh();return}
+  editId=id;const i=S.items.find(x=>x.id===id)||{name:"",sku:"",batch:"",wh:tab||S.whs[0].id,temp:-18,qty:0,min:10,exp:""};
+  $("mt").textContent=id?"Edit item":"Add item";
+  $("f_wh").innerHTML=S.whs.map(w=>`<option value="${esc(w.id)}"${w.id===i.wh?" selected":""}>${esc(w.name)}</option>`).join("");
+  $("f_name").value=i.name;$("f_sku").value=i.sku||"";$("f_batch").value=i.batch||"";$("f_temp").value=i.temp;$("f_qty").value=i.qty;$("f_min").value=i.min;$("f_exp").value=i.exp||"";
+  $("err").textContent="";$("m").classList.add("open");$("f_name").focus();
+}
+function openWh(){$("w_name").value="";$("werr").textContent="";$("wm").classList.add("open");$("w_name").focus()}
+function openTr(id){
+  const i=S.items.find(x=>x.id===id);if(!i)return;
+  const others=S.whs.filter(w=>w.id!==i.wh);
+  if(!others.length){note("Add another warehouse first, then you can transfer stock to it.");return}
+  if(i.qty<1){note("This item has no stock to transfer.");return}
+  trId=id;note("");
+  $("tr_info").textContent=`${i.name}: ${i.qty} units in ${whName(i.wh)}`;
+  $("tr_to").innerHTML=others.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
+  $("tr_qty").value="";$("tr_qty").max=i.qty;$("trerr").textContent="";
+  $("tm").classList.add("open");$("tr_qty").focus();
+}
+function closeAll(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"))}
+
+$("add").onclick=()=>openItem(null);
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeAll);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+["q","st"].forEach(id=>$(id).addEventListener("input",render));
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="addwh"){openWh();return}tab=b.dataset.tab;render()};
+
+$("wsave").onclick=()=>{
+  const name=$("w_name").value.trim();
+  if(!name){$("werr").textContent="Enter a warehouse name before saving.";return}
+  if(S.whs.some(w=>w.name.toLowerCase()===name.toLowerCase())){$("werr").textContent="A warehouse with this name already exists.";return}
+  S.whs.push({id:uid(),name});lg(`added warehouse “${name}”`);closeAll();commit();
+};
+$("save").onclick=()=>{
+  const name=$("f_name").value.trim();
+  if(!name){$("err").textContent="Enter an item name before saving.";return}
+  const d={name,sku:$("f_sku").value.trim(),batch:$("f_batch").value.trim(),wh:$("f_wh").value,temp:parseFloat($("f_temp").value)||0,qty:Math.max(0,parseInt($("f_qty").value)||0),min:Math.max(0,parseInt($("f_min").value)||0),exp:$("f_exp").value,by:me||"Someone",at:Date.now()};
+  const old=S.items.find(x=>x.id===editId);
+  if(old){const oq=old.qty;Object.assign(old,d);lg(oq!==d.qty?`edited “${name}” and set quantity from ${oq} to ${d.qty}`:`edited “${name}”`)}
+  else{S.items.push({id:uid(),...d});lg(`added “${name}” (${d.qty} units) to ${whName(d.wh)}`)}
+  closeAll();commit();
+};
+$("trsave").onclick=()=>{
+  const i=S.items.find(x=>x.id===trId);if(!i)return;
+  const n=parseInt($("tr_qty").value)||0,to=$("tr_to").value;
+  if(n<1||n>i.qty){$("trerr").textContent=`Enter a quantity from 1 to ${i.qty}.`;return}
+  const dest=S.items.find(x=>x.wh===to&&x.name===i.name&&(x.sku||"")===(i.sku||"")&&(x.batch||"")===(i.batch||""));
+  const now=Date.now(),by=me||"Someone";
+  i.qty-=n;i.by=by;i.at=now;
+  if(dest){dest.qty+=n;dest.by=by;dest.at=now}
+  else S.items.push({id:uid(),name:i.name,sku:i.sku,batch:i.batch,wh:to,temp:i.temp,qty:n,min:i.min,exp:i.exp,by,at:now});
+  lg(`transferred ${n} × “${i.name}” from ${whName(i.wh)} to ${whName(to)}`);closeAll();commit();
+};
+$("dyes").onclick=()=>{const i=S.items.find(x=>x.id===delId);if(i){S.items=S.items.filter(x=>x.id!==delId);lg(`deleted “${i.name}” from ${whName(i.wh)}`)}closeAll();commit()};
+$("rows").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const id=b.dataset.id,i=S.items.find(x=>x.id===id),a=b.dataset.a;if(!i)return;
+  if(a==="edit")openItem(id);
+  else if(a==="tr")openTr(id);
+  else if(a==="del"){delId=id;$("dtxt").textContent=`“${i.name}” will be removed.`;$("dm").classList.add("open")}
+  else{const q=Math.max(0,i.qty+(a==="inc"?1:-1));if(q===i.qty)return;i.qty=q;i.by=me||"Someone";i.at=Date.now();commit()}
+};
+
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$("bk").onclick=()=>download("inventory-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(S),"application/json");
+$("csv").onclick=()=>{
+  const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows=[["Item","SKU","Batch","Warehouse","Temp C","Quantity","Reorder level","Expiry"]].concat(S.items.map(i=>[i.name,i.sku,i.batch,whName(i.wh),i.temp,i.qty,i.min,i.exp]));
+  download("inventory-"+new Date().toISOString().slice(0,10)+".csv","\ufeff"+rows.map(r=>r.map(c).join(",")).join("\n"),"text/csv");
+};
+$("rs").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.whs)||!Array.isArray(d.items))throw 0;S={whs:d.whs,items:d.items,log:Array.isArray(d.log)?d.log:[]};note("Backup restored.");commit()}catch(x){note("That file is not a valid inventory backup.")}};
+  r.readAsText(f);e.target.value="";
+};
+render();
+</script>
+</body>
+</html>
